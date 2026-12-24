@@ -1,5 +1,5 @@
 fx_version 'cerulean'
-version '1.2.0'
+version '1.3.0'
 games { 'gta5', 'gta5enhanced' }
 lua54 'yes'
 author 'DPS, based on poledance by Bostra'

@@ -38,4 +38,19 @@ return {
         private = { order = 8, label = 'Private dance', dict = 'mini@strip_club@private_dance@part1', anim = 'priv_dance_p1', flag = 1 },
         idle = { order = 9, label = 'Stand idle', dict = 'mini@strip_club@idles@stripper', anim = 'stripper_idle_01', flag = 1 },
     },
+    -- Tip reactions: lowest tip for each reaction, seconds between reactions per dancer
+    TipReactions = {
+        { min = 20, reaction = 'kiss' },
+        { min = 100, reaction = 'special' },
+        { min = 500, reaction = 'private' },
+    },
+    TipReactionGap = 20,
+    -- Reaction fields: anim dict, clip, duration (ms), loop, face / approach the tipper, alt clip, pole styles to switch to
+    Reactions = {
+        kiss = { dict = 'anim@mp_player_intcelebrationfemale@blow_kiss', clip = 'blow_kiss', duration = 3500, face = true },
+        special = { dict = 'mini@strip_club@lap_dance@ld_girl_a_song_a_p1', clip = 'ld_girl_a_song_a_p1_f', duration = 20000, loop = true, face = false,
+            poleStyles = { 'pole1', 'pole2', 'pole3' } },
+        private = { dict = 'mini@strip_club@private_dance@part1', clip = 'priv_dance_p1', duration = 25000, loop = true, face = true, approach = true,
+            alt = { dict = 'mini@strip_club@private_dance@part2', clip = 'priv_dance_p2' } },
+    },
 }

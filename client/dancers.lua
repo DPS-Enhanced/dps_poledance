@@ -5,6 +5,13 @@ PoleDance.isStaff = false
 
 local SCENE_RATE = 1.3
 local LOOP_WAIT = 1000
+local REACT_TICK = 100
+local REACT_LOAD_TIMEOUT = 3000
+local APPROACH_MAX = 2.0
+local APPROACH_KEEP = 1.0
+local APPROACH_MIN = 0.3
+local APPROACH_LEVEL = 0.5
+local APPROACH_TIME = 3000
 
 local dancers = {}
 local spawned = {}
@@ -167,7 +174,7 @@ local function refreshDancer(id, row, coords)
 
     if not handle then
         spawn(id, row)
-    elseif not PoleDance.isPlaying(handle, row) then
+    elseif not handle.reacting and not PoleDance.isPlaying(handle, row) then
         PoleDance.playStyle(handle, row)
     end
 end
@@ -200,6 +207,163 @@ local function onDancerChanged(id, row)
     dancers[id] = row
 end
 
+local function isLive(id, handle)
+    return spawned[id] == handle and DoesEntityExist(handle.ped)
+end
+
+local function waitWhileLive(id, handle, ms)
+    local endAt = GetGameTimer() + ms
+    while GetGameTimer() < endAt do
+        if not isLive(id, handle) then return false end
+        Wait(REACT_TICK)
+    end
+    return isLive(id, handle)
+end
+
+local function tipperPed(tipper)
+    if type(tipper) ~= 'number' then return nil end
+    local player = GetPlayerFromServerId(tipper)
+    if player == -1 then return nil end
+    local ped = GetPlayerPed(player)
+    if ped == 0 or not DoesEntityExist(ped) then return nil end
+    return ped
+end
+
+local function otherPoleStyle(reaction, row)
+    local keys = type(reaction.poleStyles) == 'table' and reaction.poleStyles or {}
+    local choices, count = {}, 0
+    for i = 1, #keys do
+        local style = Config.Styles[keys[i]]
+        if style and style.pole and keys[i] ~= row.style then
+            count = count + 1
+            choices[count] = keys[i]
+        end
+    end
+    return count > 0 and choices[math.random(count)] or nil
+end
+
+local function styleRow(row, key)
+    return { id = row.id, style = key, x = row.x, y = row.y, z = row.z, heading = row.heading }
+end
+
+local function reactionClip(reaction, style)
+    local alt = reaction.alt
+    if type(alt) == 'table' and style.dict == reaction.dict and style.anim == reaction.clip then
+        return alt.dict, alt.clip
+    end
+    return reaction.dict, reaction.clip
+end
+
+local function loadReactionDict(dict)
+    if type(dict) ~= 'string' or not DoesAnimDictExist(dict) then return false end
+    return pcall(lib.requestAnimDict, dict, REACT_LOAD_TIMEOUT) and HasAnimDictLoaded(dict)
+end
+
+-- Takes a pole dancer out of her scene and stands her where she is.
+local function leavePole(handle, row)
+    local ped = handle.ped
+    stopScene(handle)
+    ClearPedTasksImmediately(ped)
+    local at = GetEntityCoords(ped)
+    SetEntityCoordsNoOffset(ped, at.x, at.y, row.z, false, false, false)
+    FreezeEntityPosition(ped, true)
+end
+
+local function facePed(ped, target)
+    local at, to = GetEntityCoords(ped), GetEntityCoords(target)
+    SetEntityHeading(ped, GetHeadingFromVector_2d(to.x - at.x, to.y - at.y))
+end
+
+local function stepToward(id, handle, row, target)
+    local ped = handle.ped
+    local to = GetEntityCoords(target)
+    local gap = vec2(to.x - row.x, to.y - row.y)
+    local distance = #gap
+    local step = math.min(APPROACH_MAX, distance - APPROACH_KEEP)
+    if step < APPROACH_MIN or math.abs(to.z - row.z) > APPROACH_LEVEL then return end
+
+    local goal = vec2(row.x, row.y) + gap * (step / distance)
+    ClearPedTasksImmediately(ped)
+    FreezeEntityPosition(ped, false)
+    TaskGoStraightToCoord(ped, goal.x, goal.y, row.z, 1.0, APPROACH_TIME, GetHeadingFromVector_2d(gap.x, gap.y), 0.1)
+
+    local endAt = GetGameTimer() + APPROACH_TIME
+    while isLive(id, handle) and GetGameTimer() < endAt do
+        local at = GetEntityCoords(ped)
+        if #(vec2(at.x, at.y) - goal) <= 0.2 then break end
+        Wait(REACT_TICK)
+    end
+    if not isLive(id, handle) then return end
+
+    ClearPedTasksImmediately(ped)
+    local at = GetEntityCoords(ped)
+    if #(vec2(at.x - row.x, at.y - row.y)) > APPROACH_MAX + 0.5 or math.abs(at.z - row.z) > APPROACH_LEVEL then
+        placePed(ped, row)
+    end
+    FreezeEntityPosition(ped, true)
+end
+
+local function playReactionClip(id, handle, row, reaction, style, tipper)
+    local dict, clip = reactionClip(reaction, style)
+    if type(clip) ~= 'string' or not loadReactionDict(dict) then return end
+
+    local ped = handle.ped
+    local target = tipperPed(tipper)
+    if isLive(id, handle) and style.pole then
+        leavePole(handle, row)
+    elseif isLive(id, handle) and target and reaction.approach then
+        stepToward(id, handle, row, target)
+    end
+    if isLive(id, handle) and target and reaction.face and DoesEntityExist(target) then
+        facePed(ped, target)
+    end
+    if isLive(id, handle) then
+        TaskPlayAnim(ped, dict, clip, 4.0, -4.0, -1, reaction.loop and 1 or 0, 0.0, false, false, false)
+        waitWhileLive(id, handle, tonumber(reaction.duration) or 0)
+    end
+    RemoveAnimDict(dict)
+end
+
+local function runReaction(id, handle, row, reaction, tipper)
+    local style = Config.Styles[row.style]
+    if not style then return end
+
+    local poleStyle = style.pole and otherPoleStyle(reaction, row)
+    if poleStyle then
+        PoleDance.playStyle(handle, styleRow(row, poleStyle))
+        waitWhileLive(id, handle, tonumber(reaction.duration) or 0)
+        return
+    end
+    playReactionClip(id, handle, row, reaction, style, tipper)
+end
+
+local function endReaction(id, handle, row)
+    handle.reacting = nil
+    if not isLive(id, handle) then return end
+    placePed(handle.ped, row)
+    PoleDance.playStyle(handle, row)
+end
+
+local function onDancerReact(id, key, tipper)
+    if GetInvokingResource() then return end
+    local handle, row = spawned[id], dancers[id]
+    local reaction = type(key) == 'string' and Config.Reactions[key]
+    if not handle or not row or type(reaction) ~= 'table' or handle.reacting then return end
+
+    handle.reacting = true
+    CreateThread(function()
+        local ok, err = pcall(runReaction, id, handle, row, reaction, tipper)
+        if not ok then
+            print(('dancer %s could not play its reaction: %s'):format(id, err))
+        end
+        ok, err = pcall(endReaction, id, handle, row)
+        if not ok then
+            handle.reacting = nil
+            print(('dancer %s could not return to its style: %s'):format(id, err))
+        end
+    end)
+end
+
 local function loadDancers()
     PoleDance.isStaff = lib.callback.await('dps_poledance:isStaff', false) == true
     local list = lib.callback.await('dps_poledance:getDancers', false) or {}
@@ -221,6 +385,7 @@ local function onResourceStop(resourceName)
 end
 
 RegisterNetEvent('dps_poledance:dancerChanged', onDancerChanged)
+RegisterNetEvent('dps_poledance:dancerReact', onDancerReact)
 AddEventHandler('onClientResourceStop', onResourceStop)
 
 CreateThread(function()

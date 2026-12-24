@@ -18,6 +18,7 @@ Based on the pole dance script by **Bostra** (MIT licence, copyright 2023 Bostra
 - Job lock per pole
 - Admin tools to create poles and line the dancer up in game
 - In-game setup: staff place NPC dancers with a live preview, saved in the database
+- Tip reactions: a placed dancer blows a kiss, does a special dance or a private dance, by the size of the tip
 
 ## Dependencies
 
@@ -94,6 +95,32 @@ Placed dancers are saved in the database table `dps_poledance_dancers`. They com
 
 Target a placed dancer and choose **Tip dancer**. The same limits and cooldown apply. The cash is taken from the patron and is not paid to anyone.
 
+### Tip reactions
+
+A placed dancer reacts to a tip. The server picks the reaction from the cash it took. The biggest tier the tip reaches wins.
+
+- **Under $20**: she thanks you. No reaction.
+- **$20 or more, kiss**: she turns to the tipper and blows a kiss.
+- **$100 or more, special**: a showier dance for 20 seconds. A pole dancer switches to another pole dance. Other dancers do a lap dance.
+- **$500 or more, private**: a private dance facing the tipper for 25 seconds. A dancer who is not on a pole first steps up to 2 m toward the tipper, never closer than 1 m. A pole dancer stays at her pole and only turns.
+
+After each reaction she goes back to her saved spot, heading and style. Everyone near the dancer sees the reaction.
+
+**The gap**: a dancer reacts once every `TipReactionGap` seconds (default 20), and never before her running reaction is over. A tip in the gap is still taken, and the tipper is told she is busy.
+
+**Config keys**
+
+- `TipReactions`: the tiers. Each entry has `min` (lowest tip) and `reaction` (a key of `Reactions`).
+- `TipReactionGap`: seconds between reactions, per dancer.
+- `Reactions`: the animations. Each entry has `dict`, `clip`, `duration` in ms, and these optional fields:
+  - `loop = true`: repeat the clip until the duration ends.
+  - `face = true`: turn to the tipper.
+  - `approach = true`: step toward the tipper. Never used on a pole.
+  - `alt`: a `dict` and `clip` to use when the dancer's style already plays the same clip.
+  - `poleStyles`: the `Styles` keys a pole dancer switches to. She picks one that is not her own.
+
+Swap `dict` and `clip` to change an animation. No code change is needed.
+
 ### Admin commands
 
 All commands need the `group.admin` ACE group.
@@ -132,6 +159,7 @@ See `config/config.lua`.
 - `PoleRadius`: how far your aim can move a dancer away from its pole while placing (default 1.5 m).
 - `DancerModels`: the models in the setup menu. Each entry has `label` and `model`.
 - `Styles`: what a dancer can do. Each entry has `order`, `label`, `dict`, `anim`, `flag`, and `pole = true` when it needs a pole.
+- `TipReactions`, `TipReactionGap`, `Reactions`: see **Tip reactions** above.
 
 The shipped poles are one spawned pole near Bahama Mamas and two of the three poles in the Gabz Vanilla Unicorn. The third Unicorn pole is left for an NPC dancer.
 
