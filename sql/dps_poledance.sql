@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS dps_poledance_dancers (
+    id INT NOT NULL AUTO_INCREMENT,
+    model VARCHAR(40) NOT NULL,
+    style VARCHAR(40) NOT NULL,
+    x DOUBLE NOT NULL,
+    y DOUBLE NOT NULL,
+    z DOUBLE NOT NULL,
+    heading DOUBLE NOT NULL,
+    pole_x DOUBLE NULL,
+    pole_y DOUBLE NULL,
+    pole_z DOUBLE NULL,
+    created_by VARCHAR(64) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id)
+);

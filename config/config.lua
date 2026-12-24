@@ -12,4 +12,30 @@ return {
         { position = vec4(104.82, -1294.22, 28.25, 30) },
         { position = vec4(102.26, -1289.92, 28.25, 30) },
     },
+    -- In-game setup: most placed dancers, spawn distance, how far the aim moves a dancer off its pole
+    MaxDancers = 40,
+    DancerDistance = 60.0,
+    PoleRadius = 1.5,
+    DancerModels = {
+        { label = 'Stripper 1', model = 's_f_y_stripper_01' },
+        { label = 'Stripper 2', model = 's_f_y_stripper_02' },
+        { label = 'Stripper lite', model = 's_f_y_stripperlite' },
+        { label = 'Stripper 3', model = 'csb_stripper_01' },
+        { label = 'Stripper 4', model = 'csb_stripper_02' },
+        { label = 'Club guest 1', model = 'a_f_y_clubcust_01' },
+        { label = 'Club guest 2', model = 'a_f_y_clubcust_02' },
+        { label = 'Club guest 3', model = 'a_f_y_clubcust_03' },
+    },
+    -- Style fields: order in the menu, label, anim dict, anim name, anim flag, pole (needs a pole)
+    Styles = {
+        pole1 = { order = 1, label = 'Pole dance 1', dict = 'mini@strip_club@pole_dance@pole_dance1', anim = 'pd_dance_01', flag = 1, pole = true },
+        pole2 = { order = 2, label = 'Pole dance 2', dict = 'mini@strip_club@pole_dance@pole_dance2', anim = 'pd_dance_02', flag = 1, pole = true },
+        pole3 = { order = 3, label = 'Pole dance 3', dict = 'mini@strip_club@pole_dance@pole_dance3', anim = 'pd_dance_03', flag = 1, pole = true },
+        club1 = { order = 4, label = 'Dance in place, fast', dict = 'anim@amb@nightclub@mini@dance@dance_solo@female@var_a@', anim = 'high_center', flag = 1 },
+        club2 = { order = 5, label = 'Dance in place, medium', dict = 'anim@amb@nightclub@mini@dance@dance_solo@female@var_a@', anim = 'med_center', flag = 1 },
+        club3 = { order = 6, label = 'Dance in place, slow', dict = 'anim@amb@nightclub@mini@dance@dance_solo@female@var_a@', anim = 'low_center', flag = 1 },
+        lap = { order = 7, label = 'Lap dance', dict = 'mp_safehouse', anim = 'lap_dance_girl', flag = 1 },
+        private = { order = 8, label = 'Private dance', dict = 'mini@strip_club@private_dance@part1', anim = 'priv_dance_p1', flag = 1 },
+        idle = { order = 9, label = 'Stand idle', dict = 'mini@strip_club@idles@stripper', anim = 'stripper_idle_01', flag = 1 },
+    },
 }
