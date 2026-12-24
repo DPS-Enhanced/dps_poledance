@@ -47,12 +47,16 @@ local function notifyPlayer(playerId, description, notifyType)
     TriggerClientEvent('ox_lib:notify', playerId, { description = description, type = notifyType })
 end
 
-local function isTipValid(patron, dancerId, amount)
+local function isTipAllowed(patron, amount)
     if type(amount) ~= 'number' or amount ~= math.floor(amount) then return false end
     if amount < Config.Tips.min or amount > Config.Tips.max then return false end
-    if dancerId == patron or not GetPlayerName(dancerId) then return false end
+    return (lastTipAt[patron] or 0) + Config.Tips.cooldown <= os.time()
+end
+
+local function isTipValid(patron, dancerId, amount)
+    if not isTipAllowed(patron, amount) then return false end
+    if type(dancerId) ~= 'number' or dancerId == patron or not GetPlayerName(dancerId) then return false end
     if not Player(dancerId).state.danceKind then return false end
-    if (lastTipAt[patron] or 0) + Config.Tips.cooldown > os.time() then return false end
 
     local distance = #(GetEntityCoords(GetPlayerPed(patron)) - GetEntityCoords(GetPlayerPed(dancerId)))
     return distance <= Config.Tips.range
@@ -62,8 +66,28 @@ local function canCarry(playerId, amount)
     return exports.ox_inventory:CanCarryItem(playerId, 'money', amount)
 end
 
+local function tipPlacedDancer(patron, id, amount)
+    local dancer = PoleDance.getDancer(id)
+    if not dancer or not isTipAllowed(patron, amount) then return end
+
+    local distance = #(GetEntityCoords(GetPlayerPed(patron)) - vec3(dancer.x, dancer.y, dancer.z))
+    if distance > Config.Tips.range then return end
+    if exports.ox_inventory:GetItemCount(patron, 'money') < amount then
+        notifyPlayer(patron, 'You do not have enough cash', 'error')
+        return
+    end
+
+    exports.ox_inventory:RemoveItem(patron, 'money', amount)
+    lastTipAt[patron] = os.time()
+    notifyPlayer(patron, ('You tipped $%d'):format(amount), 'success')
+end
+
 local function onTip(dancerId, amount)
     local patron = source
+    if type(dancerId) == 'table' then
+        tipPlacedDancer(patron, dancerId.placed, amount)
+        return
+    end
     if not isTipValid(patron, dancerId, amount) then return end
     if not canCarry(dancerId, amount) then
         notifyPlayer(patron, 'The dancer cannot carry that much cash', 'error')

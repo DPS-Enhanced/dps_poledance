@@ -29,6 +29,10 @@ local placement
 
 local currentPoleKey
 
+PoleDance = PoleDance or {}
+PoleDance.POLE_MODEL = POLE_MODEL
+PoleDance.DEFAULT_DANCER = DEFAULT_DANCER
+
 local function poleKey(pole)
     local p = pole.position
     return ('%.2f:%.2f:%.2f'):format(p.x, p.y, p.z)
@@ -185,7 +189,7 @@ end
 local TIP_ANIM_DICT = 'anim@mp_player_intupperraining_cash'
 local TIP_ANIM = 'idle_a'
 
-local function tipDancer(entity)
+local function askTip(target)
     local input = lib.inputDialog('Tip the dancer', {
         { type = 'number', label = 'Amount', default = 50, min = Config.Tips.min, max = Config.Tips.max, required = true },
     })
@@ -193,7 +197,13 @@ local function tipDancer(entity)
 
     lib.requestAnimDict(TIP_ANIM_DICT)
     TaskPlayAnim(cache.ped, TIP_ANIM_DICT, TIP_ANIM, 8.0, -8.0, 3000, 48, 0, false, false, false)
-    TriggerServerEvent('dps_poledance:tip', GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)), math.floor(input[1]))
+    TriggerServerEvent('dps_poledance:tip', target, math.floor(input[1]))
+end
+
+PoleDance.askTip = askTip
+
+local function tipDancer(entity)
+    askTip(GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)))
 end
 
 local function canTipPlayer(entity)
@@ -236,12 +246,21 @@ local function addPoleZone(pole)
                 canInteract = function() return findPoleDancer(pole) ~= nil end,
                 onSelect = function() tipDancer(findPoleDancer(pole)) end,
             },
+            {
+                name = 'dps_poledance_place',
+                label = 'Place dancer here',
+                icon = 'fas fa-user-plus',
+                distance = 3.0,
+                canInteract = function() return PoleDance.isStaff end,
+                onSelect = function() PoleDance.startSetup(pole) end,
+            },
         },
     })
 end
 
 local function createTargets()
     destroyTargets()
+    PoleDance.addPropTarget()
     if Config.UseModels then
         modelTargetCount = modelTargetCount + 1
         modelTargets[modelTargetCount] = exports.ox_target:addModel(POLE_MODEL, {
