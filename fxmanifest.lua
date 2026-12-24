@@ -1,8 +1,8 @@
 fx_version 'cerulean'
-version '1.0.0'
-game 'gta5'
+version '1.1.0'
+games { 'gta5', 'gta5enhanced' }
 lua54 'yes'
-author 'DPS'
+author 'DPS, based on poledance by Bostra'
 description 'dps_poledance'
 
 dependency 'ox_lib'

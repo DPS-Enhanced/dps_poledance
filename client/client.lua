@@ -35,21 +35,21 @@ local function poleKey(pole)
 end
 
 local function canUsePole(pole)
-    local occupied = GlobalState.bm_dance_occupied
+    local occupied = GlobalState.dps_poledance_occupied
     local owner = occupied and occupied[poleKey(pole)]
     return owner == nil or owner == GetPlayerServerId(PlayerId())
 end
 
 local function releaseCurrentPole()
     if not currentPoleKey then return end
-    TriggerServerEvent('bm_dance:releasePole', currentPoleKey)
+    TriggerServerEvent('dps_poledance:releasePole', currentPoleKey)
     currentPoleKey = nil
 end
 
 local function claimPole(pole)
     local key = poleKey(pole)
     if currentPoleKey == key then return true end
-    if not lib.callback.await('bm_dance:claimPole', false, key) then
+    if not lib.callback.await('dps_poledance:claimPole', false, key) then
         lib.notify({ title = 'Dance', description = 'Someone is already dancing on this pole', type = 'error' })
         return false
     end
@@ -129,17 +129,6 @@ for i = 1, #LAP_DANCES do
 end
 lib.registerContext({ id = 'dance_menu', title = 'Select Your Dance', options = danceOptions })
 
-local function onCancelKey()
-    if isDancing then cancelDance() end
-end
-
-lib.addKeybind({
-    name = 'cancelpoledance',
-    description = 'Cancel PoleDance',
-    defaultKey = 'x',
-    onReleased = onCancelKey,
-})
-
 local function openMenu(pole)
     targetedPole = pole
     lib.showContext('dance_menu')
@@ -204,7 +193,7 @@ local function tipDancer(entity)
 
     lib.requestAnimDict(TIP_ANIM_DICT)
     TaskPlayAnim(cache.ped, TIP_ANIM_DICT, TIP_ANIM, 8.0, -8.0, 3000, 48, 0, false, false, false)
-    TriggerServerEvent('bm_dance:tip', GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)), math.floor(input[1]))
+    TriggerServerEvent('dps_poledance:tip', GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)), math.floor(input[1]))
 end
 
 local function canTipPlayer(entity)
@@ -240,7 +229,7 @@ local function addPoleZone(pole)
                 onSelect = function() openMenu(pole) end,
             },
             {
-                name = 'bm_dance_tip_pole',
+                name = 'dps_poledance_tip_pole',
                 label = 'Leave Tip',
                 icon = 'fas fa-dollar-sign',
                 distance = Config.Tips.distance,
@@ -448,7 +437,7 @@ end
 
 exports.ox_target:addGlobalPlayer({
     {
-        name = 'bm_dance_tip',
+        name = 'dps_poledance_tip',
         label = 'Tip Dancer',
         icon = 'fas fa-dollar-sign',
         distance = Config.Tips.distance,
@@ -457,7 +446,7 @@ exports.ox_target:addGlobalPlayer({
     },
 })
 
-RegisterNetEvent('bm_dance:dancer', onNewDancer)
-RegisterNetEvent('bm_dance:pole', onNewPole)
+RegisterNetEvent('dps_poledance:dancer', onNewDancer)
+RegisterNetEvent('dps_poledance:pole', onNewPole)
 AddEventHandler('onClientResourceStart', onResourceStart)
 AddEventHandler('onClientResourceStop', onResourceStop)

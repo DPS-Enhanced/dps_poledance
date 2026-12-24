@@ -8,7 +8,7 @@ local function syncOccupiedPoles()
     for key, owner in pairs(occupiedPoles) do
         snapshot[key] = owner
     end
-    GlobalState:set('bm_dance_occupied', snapshot, true)
+    GlobalState:set('dps_poledance_occupied', snapshot, true)
 end
 
 local function releasePolesOf(owner)
@@ -20,7 +20,7 @@ local function releasePolesOf(owner)
     syncOccupiedPoles()
 end
 
-lib.callback.register('bm_dance:claimPole', function(source, key)
+lib.callback.register('dps_poledance:claimPole', function(source, key)
     local owner = occupiedPoles[key]
     if owner and owner ~= source then return false end
     occupiedPoles[key] = source
@@ -36,11 +36,11 @@ local function onReleasePole(key)
 end
 
 local function sendNewPole(source)
-    TriggerClientEvent('bm_dance:pole', source)
+    TriggerClientEvent('dps_poledance:pole', source)
 end
 
 local function sendNewDancer(source)
-    TriggerClientEvent('bm_dance:dancer', source)
+    TriggerClientEvent('dps_poledance:dancer', source)
 end
 
 local function notifyPlayer(playerId, description, notifyType)
@@ -96,6 +96,6 @@ lib.addCommand('newdancer', {
     restricted = 'group.admin',
 }, sendNewDancer)
 
-RegisterNetEvent('bm_dance:tip', onTip)
-RegisterNetEvent('bm_dance:releasePole', onReleasePole)
+RegisterNetEvent('dps_poledance:tip', onTip)
+RegisterNetEvent('dps_poledance:releasePole', onReleasePole)
 AddEventHandler('playerDropped', onPlayerDropped)

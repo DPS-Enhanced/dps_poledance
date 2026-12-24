@@ -1,49 +1,47 @@
+# dps_poledance
 
+Pole and lap dancing for FiveM, with tipping. Runs on FiveM for GTAV Enhanced and on the old game.
 
-poledance
+**Status:** Starts clean. Not yet tested in game.
 
-FiveM Pole / Dancing script.
+## Credit
+
+Based on the pole dance script by **Bostra** (MIT licence, copyright 2023 Bostra). The licence file is kept as Bostra wrote it.
 
 ## Features
 
-- ox_target interaction on poles and dancers
-- 3 unique pole dances
+- Target a pole to dance, target a dancer to tip
+- 3 pole dances
 - 6 lap dances
 - One dancer per pole, so a claimed pole is locked until the dancer stops
-- Patron tipping with a make-it-rain animation, paid from ox_inventory cash
-- Job locks per pole
-- Admin tools to create poles and calibrate the dancer position in-game
+- Tipping with a make-it-rain animation, paid in cash from the inventory
+- Job lock per pole
+- Admin tools to create poles and line the dancer up in game
 
 ## Dependencies
 
-- [ox_lib](https://github.com/overextended/ox_lib)
-- [ox_target](https://github.com/overextended/ox_target)
-- [ox_inventory](https://github.com/overextended/ox_inventory) (for tipping)
-- OneSync enabled on the server (players must see each other for tipping to work)
+- ox_lib, or a resource that provides it (dps_lib does)
+- ox_target, or a resource that provides it (dps_target does)
+- ox_inventory, for tipping
+- OneSync on the server (players must see each other for tipping to work)
 
 ## Installation
 
-1. Drag the `bostra_poledance` folder into your resources.
-2. Ensure `ox_lib`, `ox_target` and `ox_inventory` are started **before** `bostra_poledance`.
+1. Put the `dps_poledance` folder into your resources.
+2. Start `ox_lib`, `ox_target` and `ox_inventory` (or the resources that provide them) **before** `dps_poledance`.
 3. Start the resource and add poles (see below).
 
-Optional addition to use in [ps-housing](https://github.com/Project-Sloth/ps-housing), add to your `shared\config.lua` under a category's items like so:
-
-```lua
-        category = "Misc",
-        items = {
-            { ["object"] = "v_corp_facebeanbag", ["price"] = 100, ["label"] = "Bean Bag 1" },
-            { ["object"] = "prop_strip_pole_01", ["price"] = 2500, ["label"] = "Dance Pole" }, --Added line
-        }
-```
+The pole prop is `prop_strip_pole_01`. Add that model to your housing furniture list if you want players to place poles at home.
 
 ## Usage
 
 ### Dancing (players)
 
 - Target a pole and choose **Pole Dance**. Pick a pole dance (#1-3) or a lap dance (#1-6).
-- Press **X** or choose **Cancel Dance** to stop. Stopping a pole dance frees the pole.
+- To stop, target the pole again and choose **Cancel Dance**. Stopping a pole dance frees the pole.
 - While someone is dancing on a pole, its **Pole Dance** option is hidden for everyone else.
+
+There is no key to stop a dance. The stop is in the menu only.
 
 ### Tipping (patrons)
 
@@ -59,9 +57,9 @@ Both commands need the `group.admin` ACE group.
 
 1. Run `/newpole` and aim at the spot.
 2. Press **E** to place it, or **DEL** to cancel.
-3. The pole line is copied to your clipboard. Paste it into `Config.Poles` in `config/config.lua`.
+3. The pole line is copied to your clipboard. Paste it into `Poles` in `config/config.lua`.
 
-**`/newdancer`** calibrates where the dancer stands on a pole.
+**`/newdancer`** lines the dancer up on a pole.
 
 1. Aim at a pole within 5 m and run `/newdancer`. A preview dancer appears on Pole Dance #3.
 2. Controls while the dancer menu has focus:
@@ -76,16 +74,17 @@ Both commands need the `group.admin` ACE group.
 
 ## Config
 
-See `config/config.lua`. Key options:
+See `config/config.lua`.
 
 - `Debug`: show the pole target zones.
 - `UseModels`: also target the pole prop model directly.
-- `Tips`: `min` / `max` amount, `cooldown` in seconds, `distance` for the ox_target option, `range` for the server distance check.
-- `Poles`: one entry per pole. Each entry has `position`, `spawn`, optional `job`, and optional `dancer` / `dancerDance`.
+- `Tips`: `min` / `max` amount, `cooldown` in seconds, `distance` for the target option, `range` for the server distance check.
+- `Poles`: one entry per pole. Each entry has `position`, optional `spawn`, optional `job`, and optional `dancer` / `dancerDance`.
 
+The shipped poles are one spawned pole near Bahama Mamas and two of the three poles in the Gabz Vanilla Unicorn. The third Unicorn pole is left for an NPC dancer.
 
-## Known Issues
+## Known issues
 
-- Spawned props duplicate target options, scene coords could be better...
+- Spawned props duplicate target options.
 - A pole's claim is keyed by its position. Two poles at the exact same coordinates share one claim.
-
+- The two Unicorn poles are placed from the Gabz pole coordinates and still need lining up with `/newdancer`.
