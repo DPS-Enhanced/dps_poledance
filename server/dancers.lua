@@ -181,6 +181,7 @@ local function removeDancer(playerId, id)
         dancerCount = dancerCount + 1
         return refuse(playerId, 'The dancer could not be removed')
     end
+    PoleDance.clearReaction(id)
     broadcast(id)
     notify(playerId, 'Dancer removed', 'success')
     return true

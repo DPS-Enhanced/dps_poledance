@@ -1,7 +1,12 @@
 local Config = require 'config.config'
 
+PoleDance = PoleDance or {}
+
+local REACTION_MARGIN = 5
+
 local lastTipAt = {}
 local occupiedPoles = {}
+local reactionBusyUntil = {}
 
 local function syncOccupiedPoles()
     local snapshot = {}
@@ -66,6 +71,42 @@ local function canCarry(playerId, amount)
     return exports.ox_inventory:CanCarryItem(playerId, 'money', amount)
 end
 
+local function pickReaction(amount)
+    local best
+    for i = 1, #Config.TipReactions do
+        local tier = Config.TipReactions[i]
+        if amount >= tier.min and Config.Reactions[tier.reaction] and (not best or tier.min > best.min) then
+            best = tier
+        end
+    end
+    return best and best.reaction
+end
+
+local function sendReaction(id, dancer, key, patron)
+    local spot = vec3(dancer.x, dancer.y, dancer.z)
+    local players = GetPlayers()
+    for i = 1, #players do
+        local playerId = tonumber(players[i])
+        local ped = GetPlayerPed(playerId)
+        if ped and ped ~= 0 and #(GetEntityCoords(ped) - spot) <= Config.DancerDistance then
+            TriggerClientEvent('dps_poledance:dancerReact', playerId, id, key, patron)
+        end
+    end
+end
+
+-- Returns the thanks line for the tipper, or nil when the dancer reacts.
+local function reactToTip(patron, id, dancer, amount)
+    local key = pickReaction(amount)
+    if not key then return 'She thanks you' end
+
+    local now = os.time()
+    if (reactionBusyUntil[id] or 0) > now then return 'She is busy, but thanks you' end
+
+    local seconds = math.ceil((tonumber(Config.Reactions[key].duration) or 0) / 1000) + REACTION_MARGIN
+    reactionBusyUntil[id] = now + math.max(Config.TipReactionGap, seconds)
+    sendReaction(id, dancer, key, patron)
+end
+
 local function tipPlacedDancer(patron, id, amount)
     local dancer = PoleDance.getDancer(id)
     if not dancer or not isTipAllowed(patron, amount) then return end
@@ -77,9 +118,19 @@ local function tipPlacedDancer(patron, id, amount)
         return
     end
 
-    exports.ox_inventory:RemoveItem(patron, 'money', amount)
+    if exports.ox_inventory:RemoveItem(patron, 'money', amount) == false then
+        notifyPlayer(patron, 'The tip could not be taken', 'error')
+        return
+    end
     lastTipAt[patron] = os.time()
-    notifyPlayer(patron, ('You tipped $%d'):format(amount), 'success')
+
+    local thanks = reactToTip(patron, id, dancer, amount)
+    local message = thanks and ('You tipped $%d. %s'):format(amount, thanks) or ('You tipped $%d'):format(amount)
+    notifyPlayer(patron, message, 'success')
+end
+
+function PoleDance.clearReaction(id)
+    reactionBusyUntil[id] = nil
 end
 
 local function onTip(dancerId, amount)
