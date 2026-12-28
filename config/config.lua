@@ -42,7 +42,7 @@ return {
         club1 = { order = 4, label = 'Dance in place, fast', dict = 'anim@amb@nightclub@mini@dance@dance_solo@female@var_a@', anim = 'high_center', flag = 1 },
         club2 = { order = 5, label = 'Dance in place, medium', dict = 'anim@amb@nightclub@mini@dance@dance_solo@female@var_a@', anim = 'med_center', flag = 1 },
         club3 = { order = 6, label = 'Dance in place, slow', dict = 'anim@amb@nightclub@mini@dance@dance_solo@female@var_a@', anim = 'low_center', flag = 1 },
-        lap = { order = 7, label = 'Lap dance', dict = 'mp_safehouse', anim = 'lap_dance_girl', flag = 1 },
+        lap = { order = 7, label = 'Lap dance', dict = 'mp_safehouse', anim = 'lap_dance_girl', flag = 1, ownHeight = true },
         private = { order = 8, label = 'Private dance', dict = 'mini@strip_club@private_dance@part1', anim = 'priv_dance_p1', flag = 1 },
         idle = { order = 9, label = 'Stand idle', dict = 'mini@strip_club@idles@stripper', anim = 'stripper_idle_01', flag = 1 },
     },
