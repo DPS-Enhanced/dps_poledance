@@ -1,5 +1,5 @@
 fx_version 'cerulean'
-version '1.3.0'
+version '1.4.0'
 games { 'gta5', 'gta5enhanced' }
 lua54 'yes'
 author 'DPS Enhanced'

@@ -12,6 +12,11 @@ local APPROACH_KEEP = 1.0
 local APPROACH_MIN = 0.3
 local APPROACH_LEVEL = 0.5
 local APPROACH_TIME = 3000
+local TOES = { 2108, 20781 }
+local TOE_UP_MAN = 0.03       -- how far a toe bone is above the floor when the foot is on it
+local TOE_UP_WOMAN = 0.05     -- shoes with a sole
+local FEET_MAX = 0.35         -- more than this is a kick or a jump, not a wrong height
+local FLOOR_WAIT = 10000      -- ms the room gets to load
 
 local dancers = {}
 local spawned = {}
@@ -78,7 +83,8 @@ function PoleDance.isModelValid(model)
     return IsModelInCdimage(hash) and IsModelAPed(hash)
 end
 
-function PoleDance.createDancer(row)
+---@param hidden boolean? not to be seen until the feet are on the floor
+function PoleDance.createDancer(row, hidden)
     if not PoleDance.isModelValid(row.model) then return nil end
 
     local hash = joaat(row.model)
@@ -86,6 +92,7 @@ function PoleDance.createDancer(row)
     local ped = CreatePed(4, hash, row.x, row.y, row.z, row.heading, false, false)
     SetModelAsNoLongerNeeded(hash)
     if not ped or ped == 0 then return nil end
+    if hidden then SetEntityAlpha(ped, 0, false) end
 
     SetEntityInvincible(ped, true)
     SetBlockingOfNonTemporaryEvents(ped, true)
@@ -144,8 +151,74 @@ local function despawn(id)
     PoleDance.deleteDancer(handle)
 end
 
+-- The surface closest to where the feet were saved: the floor, a stage or something to stand on.
+local function floorUnder(ped, row)
+    local feet, best = row.z - 1.0, nil
+    for _, what in ipairs({ 1, 17 }) do
+        local ray = StartExpensiveSynchronousShapeTestLosProbe(row.x, row.y, feet + 1.2, row.x, row.y, feet - 1.5, what, ped, 7)
+        local _, hit, at = GetShapeTestResult(ray)
+        if (hit == true or hit == 1) and (not best or math.abs(at.z - feet) < math.abs(best - feet)) then best = at.z end
+    end
+    return best
+end
+
+-- Poles and lap dances set their own height; everybody else stands on their feet.
+local function needsFeet(row)
+    local style = Config.Styles[row.style]
+    return not row.settled and style ~= nil and not style.pole and not style.ownHeight
+end
+
+local function show(handle)
+    for alpha = 51, 204, 51 do
+        if not DoesEntityExist(handle.ped) then return end
+        SetEntityAlpha(handle.ped, alpha, false)
+        Wait(60)
+    end
+    if DoesEntityExist(handle.ped) then ResetEntityAlpha(handle.ped) end
+end
+
+-- Puts a dancer on the floor, watches the lowest toe for half a second of the dance and puts the rest right.
+local function settle(id, handle, row)
+    local ped, saved = handle.ped, row.z
+    local function live() return spawned[id] == handle and dancers[id] == row and DoesEntityExist(ped) end
+
+    local untilT = GetGameTimer() + FLOOR_WAIT
+    local floor = floorUnder(ped, row)
+    while not floor and GetGameTimer() < untilT do
+        Wait(250)
+        if not live() then return end
+        floor = floorUnder(ped, row)
+    end
+    if not floor then
+        print(('dancer %s: no floor found, left at the saved height'):format(id))
+        return show(handle)
+    end
+
+    row.z = floor + 1.0
+    placePed(ped, row)
+    Wait(800)   -- the dance blends in first
+    local low
+    for _ = 1, 10 do
+        Wait(50)
+        if not live() then return end
+        ForcePedAiAndAnimationUpdate(ped, false, false)
+        for _, bone in ipairs(TOES) do
+            local z = GetPedBoneCoords(ped, bone, 0.0, 0.0, 0.0).z
+            if not low or z < low then low = z end
+        end
+    end
+    local off = low - floor - (IsPedMale(ped) and TOE_UP_MAN or TOE_UP_WOMAN)
+    if math.abs(off) > FEET_MAX then off = 0.0 end
+    row.z = row.z - off
+    row.settled = true
+    placePed(ped, row)
+    print(('dancer %s: saved height was off by %.2f m, of that the feet %.2f m'):format(id, saved - row.z, off))
+    show(handle)
+end
+
 local function spawn(id, row)
-    local handle = PoleDance.createDancer(row)
+    local hidden = needsFeet(row)
+    local handle = PoleDance.createDancer(row, hidden)
     if not handle then
         row.failed = true
         return
@@ -156,6 +229,13 @@ local function spawn(id, row)
     end
     spawned[id] = handle
     addTargets(id, handle.ped)
+    if hidden then
+        handle.reacting = true   -- no tip dance until she stands
+        CreateThread(function()
+            settle(id, handle, row)
+            handle.reacting = nil
+        end)
+    end
 end
 
 local function isWanted(id, row, coords)

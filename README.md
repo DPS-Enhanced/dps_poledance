@@ -17,6 +17,7 @@ Based on the pole dance script by **Bostra** (MIT licence, copyright 2023 Bostra
 - Tipping with a make-it-rain animation, paid in cash from the inventory
 - Job lock per pole
 - Admin tools to create poles and line the dancer up in game
+- Placed dancers stand on the real floor: the game looks for the floor, stage or furniture under them, checks their toes and only then shows them. Pole and lap dances (`ownHeight`) keep the saved height. Not yet seen in game
 - In-game setup: staff place NPC dancers with a live preview, saved in the database
 - Tip reactions: a placed dancer blows a kiss, does a special dance or a private dance, by the size of the tip
 
